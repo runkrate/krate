@@ -429,5 +429,6 @@ PYCONF
 fi
 
 echo "==> Done. KRATE ${PACKAGE_VERSION} (${RELEASE_TAG}) is installed."
-echo "    Next: configure /root/krate.conf and run setup"
-echo "    nano /root/krate.conf && ./setup"
+echo "    Next: run first-time setup as root"
+echo "    setup --prompt"
+echo "    Unattended: edit /root/krate.conf, then setup --yes"
