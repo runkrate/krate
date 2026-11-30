@@ -63,7 +63,14 @@ The bootstrap script does not install arbitrary software from third-party reposi
 
 To install the latest beta, append `-s -- --beta` to `sudo bash`. This also sets `branch="beta"` in `/root/krate.conf`, so setup keeps subsequent updates on the beta channel.
 
-After install, run first-time setup as root with `setup --prompt` (interactive). For unattended installs, edit `/root/krate.conf` then run `setup --yes`. See the [documentation](https://runkrate.com/docs) for details.
+After install, finish first-time setup as root:
+
+```bash
+./setup --prompt
+# Unattended: nano /root/krate.conf && ./setup --yes
+```
+
+See the [documentation](https://runkrate.com/docs) for details.
 
 <details>
 <summary><strong>Manual installation</strong></summary>
@@ -101,8 +108,8 @@ apt-get install -y "./${DEB}"
 Then finish first-time setup (still as root):
 
 ```bash
-setup --prompt
-# Unattended: edit /root/krate.conf, then setup --yes
+./setup --prompt
+# Unattended: nano /root/krate.conf && ./setup --yes
 ```
 
 | Channel | Tag pattern | Use when |

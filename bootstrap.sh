@@ -428,7 +428,9 @@ path.write_text("".join(lines), encoding="utf-8")
 PYCONF
 fi
 
-echo "==> Done. KRATE ${PACKAGE_VERSION} (${RELEASE_TAG}) is installed."
-echo "    Next: run first-time setup as root"
-echo "    setup --prompt"
-echo "    Unattended: edit /root/krate.conf, then setup --yes"
+echo "==> KRATE ${PACKAGE_VERSION} (${RELEASE_TAG}) successfully installed."
+echo
+echo "    Initial setup required (as root):"
+echo
+echo "      Interactive : ./setup --prompt"
+echo "      Unattended  : nano /root/krate.conf && ./setup --yes"
