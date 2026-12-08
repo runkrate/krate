@@ -216,15 +216,20 @@ jobs:
             echo "ERROR: KRATE_HANDLER_KEM_KEY secret is empty (required to decrypt KRATEH3 handlers)" >&2
             exit 1
           fi
+          echo "openssl: $(openssl version)"
           tmp="$(mktemp)"
+          # Preserve PEM newlines exactly (GITHUB_ENV multiline); avoid printf %s flattening.
           printf '%s\n' "${KRATE_HANDLER_KEM_KEY}" >"${tmp}"
           chmod 0600 "${tmp}"
-          if ! openssl pkey -in "${tmp}" -noout -text 2>/dev/null | grep -q 'ML-KEM'; then
-            rm -f "${tmp}"
+          text_out="$(openssl pkey -in "${tmp}" -noout -text 2>"${tmp}.err" || true)"
+          if ! grep -q 'ML-KEM' <<<"${text_out}"; then
             echo "ERROR: KRATE_HANDLER_KEM_KEY must be an ML-KEM-768 private PEM (OpenSSL >= 3.5)" >&2
+            echo "openssl stderr: $(tr '\n' ' ' <"${tmp}.err")" >&2
+            echo "pem_bytes=$(wc -c <"${tmp}") pem_lines=$(wc -l <"${tmp}")" >&2
+            rm -f "${tmp}" "${tmp}.err"
             exit 1
           fi
-          rm -f "${tmp}"
+          rm -f "${tmp}" "${tmp}.err"
           echo "OK KRATE_HANDLER_KEM_KEY (ML-KEM)"
 
       - name: Verify no private keys in release tools
