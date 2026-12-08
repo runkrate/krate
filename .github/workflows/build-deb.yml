@@ -119,6 +119,7 @@ jobs:
           KRATE_MANIFEST_KEY_SETUP: ${{ secrets.KRATE_MANIFEST_KEY_SETUP }}
           KRATE_MANIFEST_KEY_APPLICATIONS: ${{ secrets.KRATE_MANIFEST_KEY_APPLICATIONS }}
           KRATE_MANIFEST_KEY_LICENSE: ${{ secrets.KRATE_MANIFEST_KEY_LICENSE }}
+          KRATE_HANDLER_KEM_KEY: ${{ secrets.KRATE_HANDLER_KEM_KEY }}
         run: |
           write_env() {
             local key="$1"
@@ -169,6 +170,7 @@ jobs:
           write_pem_env KRATE_MANIFEST_KEY_SETUP "${KRATE_MANIFEST_KEY_SETUP}"
           write_pem_env KRATE_MANIFEST_KEY_APPLICATIONS "${KRATE_MANIFEST_KEY_APPLICATIONS}"
           write_pem_env KRATE_MANIFEST_KEY_LICENSE "${KRATE_MANIFEST_KEY_LICENSE}"
+          write_pem_env KRATE_HANDLER_KEM_KEY "${KRATE_HANDLER_KEM_KEY}"
           echo "GITHUB_TOKEN=${KRATE_GITHUB_TOKEN}" >> "$GITHUB_ENV"
           # Apps-org token for changelog author resolution on krate-apps/* commits.
           echo "KRATE_GITHUB_TOKEN_APPS=${KRATE_GITHUB_TOKEN_APPS}" >> "$GITHUB_ENV"
@@ -205,6 +207,25 @@ jobs:
                   failed = 1
           raise SystemExit(failed)
           PY
+
+      - name: Verify handler ML-KEM key
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${KRATE_HANDLER_KEM_KEY:-}" ]]; then
+            echo "ERROR: KRATE_HANDLER_KEM_KEY secret is empty (required to decrypt KRATEH3 handlers)" >&2
+            exit 1
+          fi
+          tmp="$(mktemp)"
+          printf '%s\n' "${KRATE_HANDLER_KEM_KEY}" >"${tmp}"
+          chmod 0600 "${tmp}"
+          if ! openssl pkey -in "${tmp}" -noout -text 2>/dev/null | grep -q 'ML-KEM'; then
+            rm -f "${tmp}"
+            echo "ERROR: KRATE_HANDLER_KEM_KEY must be an ML-KEM-768 private PEM (OpenSSL >= 3.5)" >&2
+            exit 1
+          fi
+          rm -f "${tmp}"
+          echo "OK KRATE_HANDLER_KEM_KEY (ML-KEM)"
 
       - name: Verify no private keys in release tools
         run: |
