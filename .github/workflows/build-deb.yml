@@ -138,11 +138,26 @@ jobs:
           write_pem_env() {
             local key="$1"
             local value="$2"
+            local delim="KRATEPEM_$(openssl rand -hex 8)"
             {
-              echo "${key}<<EOF"
+              echo "${key}<<${delim}"
               printf '%s\n' "${value}"
-              echo "EOF"
+              echo "${delim}"
             } >> "$GITHUB_ENV"
+          }
+
+          # Prefer a on-disk PEM for the ML-KEM handler key: multiline GITHUB_ENV
+          # round-trips have been observed to break openssl checks in later steps
+          # even when an earlier verify step succeeded.
+          write_handler_kem_file() {
+            local value="$1"
+            local dir="${RUNNER_TEMP:-/tmp}/krate-pems"
+            mkdir -p "${dir}"
+            chmod 700 "${dir}"
+            local f="${dir}/KRATE_HANDLER_KEM_KEY.pem"
+            printf '%s\n' "${value}" >"${f}"
+            chmod 600 "${f}"
+            echo "KRATE_HANDLER_KEM_KEY_FILE=${f}" >> "$GITHUB_ENV"
           }
 
           clone_url() {
@@ -170,7 +185,7 @@ jobs:
           write_pem_env KRATE_MANIFEST_KEY_SETUP "${KRATE_MANIFEST_KEY_SETUP}"
           write_pem_env KRATE_MANIFEST_KEY_APPLICATIONS "${KRATE_MANIFEST_KEY_APPLICATIONS}"
           write_pem_env KRATE_MANIFEST_KEY_LICENSE "${KRATE_MANIFEST_KEY_LICENSE}"
-          write_pem_env KRATE_HANDLER_KEM_KEY "${KRATE_HANDLER_KEM_KEY}"
+          write_handler_kem_file "${KRATE_HANDLER_KEM_KEY}"
           echo "GITHUB_TOKEN=${KRATE_GITHUB_TOKEN}" >> "$GITHUB_ENV"
           # Apps-org token for changelog author resolution on krate-apps/* commits.
           echo "KRATE_GITHUB_TOKEN_APPS=${KRATE_GITHUB_TOKEN_APPS}" >> "$GITHUB_ENV"
@@ -212,24 +227,22 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [[ -z "${KRATE_HANDLER_KEM_KEY:-}" ]]; then
-            echo "ERROR: KRATE_HANDLER_KEM_KEY secret is empty (required to decrypt KRATEH3 handlers)" >&2
+          if [[ -z "${KRATE_HANDLER_KEM_KEY_FILE:-}" || ! -f "${KRATE_HANDLER_KEM_KEY_FILE}" ]]; then
+            echo "ERROR: KRATE_HANDLER_KEM_KEY_FILE missing (secret not staged to disk)" >&2
             exit 1
           fi
           echo "openssl: $(openssl version)"
-          tmp="$(mktemp)"
-          # Preserve PEM newlines exactly (GITHUB_ENV multiline); avoid printf %s flattening.
-          printf '%s\n' "${KRATE_HANDLER_KEM_KEY}" >"${tmp}"
-          chmod 0600 "${tmp}"
-          text_out="$(openssl pkey -in "${tmp}" -noout -text 2>"${tmp}.err" || true)"
+          echo "kem_file=${KRATE_HANDLER_KEM_KEY_FILE} bytes=$(wc -c <"${KRATE_HANDLER_KEM_KEY_FILE}") lines=$(wc -l <"${KRATE_HANDLER_KEM_KEY_FILE}")"
+          text_out="$(openssl pkey -in "${KRATE_HANDLER_KEM_KEY_FILE}" -noout -text 2>"${KRATE_HANDLER_KEM_KEY_FILE}.err" || true)"
           if ! grep -q 'ML-KEM' <<<"${text_out}"; then
             echo "ERROR: KRATE_HANDLER_KEM_KEY must be an ML-KEM-768 private PEM (OpenSSL >= 3.5)" >&2
-            echo "openssl stderr: $(tr '\n' ' ' <"${tmp}.err")" >&2
-            echo "pem_bytes=$(wc -c <"${tmp}") pem_lines=$(wc -l <"${tmp}")" >&2
-            rm -f "${tmp}" "${tmp}.err"
+            echo "openssl stderr: $(tr '\n' ' ' <"${KRATE_HANDLER_KEM_KEY_FILE}.err")" >&2
+            echo "pem_head=$(head -1 "${KRATE_HANDLER_KEM_KEY_FILE}" | tr -d '\r')" >&2
+            echo "pem_tail=$(tail -1 "${KRATE_HANDLER_KEM_KEY_FILE}" | tr -d '\r')" >&2
+            rm -f "${KRATE_HANDLER_KEM_KEY_FILE}.err"
             exit 1
           fi
-          rm -f "${tmp}" "${tmp}.err"
+          rm -f "${KRATE_HANDLER_KEM_KEY_FILE}.err"
           echo "OK KRATE_HANDLER_KEM_KEY (ML-KEM)"
 
       - name: Verify no private keys in release tools
