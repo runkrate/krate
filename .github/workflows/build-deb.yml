@@ -105,7 +105,8 @@ jobs:
             libyaml-cpp-dev libssl-dev libsqlite3-dev \
             libspdlog-dev nlohmann-json3-dev \
             libdw-dev libbfd-dev libbackward-cpp-dev \
-            libarchive-dev libfmt-dev libcurl4-openssl-dev rsync
+            libarchive-dev libfmt-dev libcurl4-openssl-dev rsync \
+            shc
           ccache --max-size 1G
           ccache --zero-stats
 
