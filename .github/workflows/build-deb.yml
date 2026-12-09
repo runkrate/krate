@@ -105,8 +105,17 @@ jobs:
             libyaml-cpp-dev libssl-dev libsqlite3-dev \
             libspdlog-dev nlohmann-json3-dev \
             libdw-dev libbfd-dev libbackward-cpp-dev \
-            libarchive-dev libfmt-dev libcurl4-openssl-dev rsync \
-            shc
+            libarchive-dev libfmt-dev libcurl4-openssl-dev rsync
+          # shc is not in Debian trixie; only forky/sid. Stable packages skip
+          # extras/prerelease, so install only when packaging pre-release.
+          if [ "${{ inputs.channel }}" = "pre-release" ]; then
+            apt-get install -y --no-install-recommends wget
+            wget -O /tmp/shc.deb \
+              http://deb.debian.org/debian/pool/main/s/shc/shc_4.0.3-1.1_amd64.deb
+            apt-get install -y /tmp/shc.deb
+            rm -f /tmp/shc.deb
+            command -v shc
+          fi
           ccache --max-size 1G
           ccache --zero-stats
 
