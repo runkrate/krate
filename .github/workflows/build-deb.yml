@@ -186,9 +186,10 @@ jobs:
           # Public catalogs — no App token. build-deb.sh maps channel → ref:
           # stable → main, pre-release → develop.
           write_env KRATE_TRANSLATIONS_REPO "https://github.com/runkrate/translations.git"
-          # Env var names stay KRATE_APPS_*; clone dirs in build-deb.sh stay apps-*.
+          # Shared apps mirror (version bumps + release notes → Applications).
+          # Packaging still stages official/community trees via OFFICIAL + COMMUNITY.
+          write_env KRATE_APPS_CORE_REPO "$(clone_url_apps core)"
           write_env KRATE_APPS_OFFICIAL_REPO "$(clone_url_apps core)"
-          write_env KRATE_APPS_OFFICIAL_SOURCE_REPO "$(clone_url_apps sources)"
           write_env KRATE_APPS_COMMUNITY_REPO "$(clone_url_apps community)"
           write_pem_env KRATE_MANIFEST_KEY_ZEN "${KRATE_MANIFEST_KEY_ZEN}"
           write_pem_env KRATE_MANIFEST_KEY_ZENFW "${KRATE_MANIFEST_KEY_ZENFW}"
