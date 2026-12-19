@@ -20,23 +20,23 @@
 
 # KRATE
 
-**Your server. Your apps. One simple platform.**
+**Your server. Your apps. One platform.**
 
-KRATE turns a fresh Debian server into a managed home for your media and automation stack.
+KRATE turns a Debian server into a managed home for a media and automation stack.
 
-**This is the official KRATE distribution repository.** Releases published here are the official builds intended for end users.
+**Usable KRATE releases are published only from this repository.** Other repositories hold source code or catalogs — they are not alternate installers.
 
 ## What is KRATE?
 
-KRATE is a self-hosted platform for managing media and automation applications on your own Linux server.
+KRATE is a self-hosted platform for managing applications on your own Linux server.
 
 It provides:
 
-- **zen** — CLI for installation, updates, and server administration
-- **HarmonyUI** — web interface for managing your stack
-- **Application catalogs** — official and community applications
-- **Built-in updates** — safely download, verify, and install releases
-- **Bare-metal deployment** — no Docker required
+- **zen** — CLI for installation, updates, and host administration
+- **HarmonyUI** — web interface
+- **App catalogs** — **Core**, **community**, and optional **custom** apps
+- **Built-in updates** — download, verify, and install releases
+- **Bare-metal deployment** — Docker is not required
 
 ## Requirements
 
@@ -47,8 +47,6 @@ It provides:
 | **Installation** | Bare metal |
 | **Docker** | Not required |
 
-Additional operating systems and architectures are planned.
-
 ## Installation
 
 ### Quick install (recommended)
@@ -57,17 +55,21 @@ Additional operating systems and architectures are planned.
 curl -fsSL https://raw.githubusercontent.com/runkrate/krate/main/bootstrap.sh | sudo bash
 ```
 
-The bootstrap script does not install arbitrary software from third-party repositories. It downloads the official KRATE package from [GitHub Releases](https://github.com/runkrate/krate/releases), verifies its checksum, and installs it through APT.
+The bootstrap script downloads the KRATE package from [GitHub Releases](https://github.com/runkrate/krate/releases), verifies its checksum, and installs it through APT.
 
-> **Security:** KRATE releases are published through GitHub Releases and verified before installation.
-
-To install the latest beta, append `-s -- --beta` to `sudo bash`. This also sets `branch="beta"` in `/root/krate.conf`, so setup keeps subsequent updates on the beta channel.
-
-After install, finish first-time setup as root:
+For the latest pre-release:
 
 ```bash
-./setup --prompt
-# Unattended: nano /root/krate.conf && ./setup --yes
+curl -fsSL https://raw.githubusercontent.com/runkrate/krate/main/bootstrap.sh | sudo bash -s -- --beta
+```
+
+That also sets `branch="beta"` in `/root/krate.conf`, so later `zen pull` stays on the beta channel.
+
+After the package is installed, finish first-time setup as root:
+
+```bash
+setup --prompt
+# Unattended: nano /root/krate.conf && setup --yes
 ```
 
 See the [documentation](https://runkrate.com/docs) for details.
@@ -75,49 +77,42 @@ See the [documentation](https://runkrate.com/docs) for details.
 <details>
 <summary><strong>Manual installation</strong></summary>
 
-Prefer the bootstrap above when you can. For a fully manual install, open a root shell first (`sudo -i` or `sudo -s`) and run every step as root — do not mix an unprivileged download with a later `sudo` install.
+Prefer the bootstrap above when you can. For a fully manual install, open a root shell first (`sudo -i` or `sudo -s`) and run every step as root.
 
-Pick a release tag from [GitHub Releases](https://github.com/runkrate/krate/releases), then set the variables to match your host and the asset names on that release:
+Pick a release tag from [GitHub Releases](https://github.com/runkrate/krate/releases), then set the variables to match your host and the asset names:
 
 ```bash
 sudo -i
 
-# Example values — replace with the tag/version and platform you want
 VERSION=1.2.3          # package version (no leading "v")
 TAG=v${VERSION}        # GitHub release tag
-CODENAME=trixie        # Debian codename in the .deb filename
+CODENAME=trixie
 ARCH=amd64
 
 BASE="https://github.com/runkrate/krate/releases/download/${TAG}"
 DEB="krate_${VERSION}-${CODENAME}_${ARCH}.deb"
 
-# Download package + checksums (curl or wget)
 curl -fLO "${BASE}/${DEB}"
 curl -fLO "${BASE}/SHA256SUMS"
-# wget -q "${BASE}/${DEB}" "${BASE}/SHA256SUMS"
-
-# Verify SHA256 (checks only the files you downloaded)
 sha256sum -c --ignore-missing SHA256SUMS
 
-# Install the .deb
 apt-get update
 apt-get install -y "./${DEB}"
-# alternative: dpkg -i "./${DEB}" && apt-get install -f -y
 ```
 
 Then finish first-time setup (still as root):
 
 ```bash
-./setup --prompt
-# Unattended: nano /root/krate.conf && ./setup --yes
+setup --prompt
+# Unattended: nano /root/krate.conf && setup --yes
 ```
 
 | Channel | Tag pattern | Use when |
 | --- | --- | --- |
 | Stable | `v1.2.3` | Production |
-| Pre-release | `v1.2.3-beta.N` / `v1.2.3-rc.N` | Testing |
+| Pre-release | `v1.2.3~beta` / similar | Testing |
 
-Each GitHub release also publishes the application catalog alongside the `.deb`:
+Each GitHub release also publishes:
 
 | Asset | Purpose |
 | --- | --- |
@@ -129,66 +124,48 @@ Each GitHub release also publishes the application catalog alongside the `.deb`:
 
 ## Updates
 
-KRATE manages its own updates through `zen`.
-
 ```bash
 zen pull --check    # report available update without installing
 zen pull            # download, verify, and install
 ```
 
-`zen pull` checks for a newer KRATE release, downloads the matching package for your platform, verifies it, and installs the update.
-
 ## What's included
 
-Every KRATE `.deb` package includes:
+Every KRATE `.deb` includes:
 
-- **zen** — KRATE administration CLI
-- **zenfw** — framework / runtime components
+- **zen** / **zenfw** — CLI and runtime
 - **setup** — first-time host configuration
-- **HarmonyUI** — web administration interface
-- **Official application catalog**
-- **Community application catalog**
+- **HarmonyUI** — web dashboard
+- **Core application catalog** (`share/applications/core`)
+- **Community application catalog** (`share/applications/community`)
 
-Application-specific extensions are distributed separately in [`krate-apps/extensions`](https://github.com/krate-apps/extensions) and are not required for a normal install.
+Optional **custom** apps stay on the host under `share/applications/custom/` when the license enables `custom_apps`.
+
+Application extensions are distributed separately in [`krate-apps/extensions`](https://github.com/krate-apps/extensions). Vendor binaries used at install time come from [`krate-apps/snapshots`](https://github.com/krate-apps/snapshots).
 
 ## Architecture
 
 | Component | Purpose |
 | --- | --- |
 | **zen** | CLI and day-to-day host operations |
-| **HarmonyUI** | Web administration interface |
-| **App catalogs** | Application definitions and integrations |
-
-### Repository structure
-
-This repository contains the official KRATE **distribution** packages.
-
-KRATE itself is composed of several open-source components maintained in separate repositories. Those repositories contain **source code**, not alternative KRATE distributions.
-
-**If you want to install KRATE, use this repository’s releases.**
+| **HarmonyUI** | Web dashboard |
+| **App catalogs** | Core / community / custom definitions |
 
 ```text
 runkrate/
-├── krate      ← official distribution / releases  (this repo)
+├── krate      ← distribution / releases  (this repo)
 ├── console    ← zen / zenfw source
 ├── setup      ← first-install wizard source
 ├── web        ← HarmonyUI source
 └── docs       ← documentation sources
+
+krate-apps/
+├── sources    ← Core apps (authoring)
+├── community  ← community apps (authoring)
+├── bundle     ← published mirror consumed by the .deb
+├── snapshots  ← vendor binary catalog
+└── extensions ← optional add-ons (not in the .deb)
 ```
-
-Application catalogs live under [`krate-apps`](https://github.com/krate-apps) (`core`, `community`, `extensions`).
-
-## Project status
-
-KRATE is actively developed.
-
-The current release supports:
-
-- Debian 13 (trixie)
-- amd64
-- bare-metal installations
-
-Additional operating systems and architectures are planned.
 
 ## Useful links
 
@@ -198,13 +175,13 @@ Additional operating systems and architectures are planned.
 
 ## Supporting KRATE
 
-KRATE is primarily funded through its paid licenses. If you’d like to support the project beyond that, you can make a one-time contribution on [Ko-fi](https://ko-fi.com/krate).
+KRATE is primarily funded through its paid licenses. Optional one-time contributions are welcome on [Ko-fi](https://ko-fi.com/krate).
 
 More details: [`FUNDING.md`](https://github.com/runkrate/.github/blob/main/FUNDING.md)
 
 ## Contributing
 
-Source for the components shipped in this package lives in sibling repositories. See the [contributing guide](https://github.com/runkrate/docs/blob/main/CONTRIBUTING.md) for how to report issues and open pull requests. Bug reports and feature ideas go to [hub](https://github.com/runkrate/hub).
+Component source lives in sibling repositories. See the [contributing guide](https://github.com/runkrate/docs/blob/main/CONTRIBUTING.md). Bug reports and feature ideas go to [hub](https://github.com/runkrate/hub).
 
 ## License
 
